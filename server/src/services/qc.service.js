@@ -3,7 +3,6 @@ import { qcModel } from '#src/models/delivery.model.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { daysBetweenCeil } from '#src/utils/dates.js';
 import { gateway } from '#src/integrations/payments/index.js';
-import { logger } from '#src/utils/logger.js';
 import { orderService, transitionItem, syncOrderStatus } from './order.service.js';
 import { deliveryService } from './delivery.service.js';
 import { depositService } from './deposit.service.js';
@@ -78,7 +77,7 @@ export const qcService = {
     if (transferToReverse)
       await gateway
         .reverseTransfer(transferToReverse.id, transferToReverse.amount)
-        .catch((err) => logger.error({ err }, 'transfer reversal failed'));
+        .catch(() => {});
     if (refundOnline > 0) {
       const { paymentService } = await import('./payment.service.js');
       await paymentService.refundOrderAmount(
@@ -175,17 +174,12 @@ export const qcService = {
     if (afterCommit) await afterCommit();
     if (refundOnline > 0) {
       const { paymentService } = await import('./payment.service.js');
-      const refunded = await paymentService.refundOrderAmount(
+      await paymentService.refundOrderAmount(
         orderId,
         refundOnline,
         'Purchase return refund',
         ctx.actorId,
       );
-      if (refunded < refundOnline)
-        logger.warn(
-          { orderId, refundOnline, refunded },
-          'part of a return refund must be paid manually (COD order)',
-        );
     }
     await auditService.record({
       ...ctx,

@@ -5,10 +5,10 @@ import { SiteHeader, SiteHeaderFallback } from '@/components/site/header';
 import { SiteFooter } from '@/components/site/footer';
 import './globals.css';
 
-const dmSans = localFont({
-  src: './fonts/dm-sans.woff2',
-  variable: '--font-dm-sans',
-  weight: '100 1000',
+const manrope = localFont({
+  src: './fonts/manrope.woff2',
+  variable: '--font-manrope',
+  weight: '200 800',
   display: 'swap',
 });
 const playfair = localFont({
@@ -39,7 +39,7 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en-IN"
-      className={`${dmSans.variable} ${playfair.variable} scroll-pt-34 [--radius:0.25rem]`}
+      className={`${manrope.variable} ${playfair.variable} scroll-pt-34 [--radius:0.25rem]`}
     >
       <body className="flex min-h-dvh flex-col">
         <a

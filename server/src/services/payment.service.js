@@ -4,7 +4,6 @@ import { orderModel } from '#src/models/order.model.js';
 import { transaction } from '#src/models/db.js';
 import { gateway } from '#src/integrations/payments/index.js';
 import { ApiError } from '#src/utils/ApiError.js';
-import { logger } from '#src/utils/logger.js';
 import { isProd } from '#src/config/env.js';
 import { ledgerService } from './ledger.service.js';
 import { orderService } from './order.service.js';
@@ -104,14 +103,9 @@ export const paymentService = {
   async handleCaptured({ providerOrderId, providerPaymentId, amountPaise, method }) {
     const payment = await paymentModel.findByProviderOrderId(providerOrderId);
     if (!payment) {
-      logger.warn({ providerOrderId }, 'capture for unknown payment');
       return { ignored: true };
     }
     if (amountPaise !== payment.amountPaise) {
-      logger.error(
-        { paymentId: payment.id, expected: payment.amountPaise, got: amountPaise },
-        'captured amount mismatch',
-      );
       await paymentModel.update(payment.id, { failureReason: `amount mismatch: ${amountPaise}` });
       return { ignored: true };
     }
@@ -168,7 +162,7 @@ export const paymentService = {
         payment.id,
         payment.amountPaise,
         'Payment received after checkout expired',
-      ).catch((err) => logger.error({ err, paymentId: payment.id }, 'auto-refund failed'));
+      ).catch(() => {});
     }
     return { captured: true };
   },

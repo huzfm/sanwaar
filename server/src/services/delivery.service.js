@@ -6,7 +6,6 @@ import { ApiError } from '#src/utils/ApiError.js';
 import { addDays, toIstYmd } from '#src/utils/dates.js';
 import { hmac, randomDigits, safeEqual } from '#src/utils/crypto.js';
 import { formatPaise } from '#src/utils/money.js';
-import { logger } from '#src/utils/logger.js';
 import { getQueue, QUEUE } from '#src/jobs/queues.js';
 import { transitionItem, syncOrderStatus } from './order.service.js';
 import { settingsService } from './settings.service.js';
@@ -465,7 +464,7 @@ export const deliveryService = {
       const { invoiceService } = await import('./invoice.service.js');
       await invoiceService
         .generateForOrder(result.id)
-        .catch((err) => logger.error({ err }, 'invoice generation failed'));
+        .catch(() => {});
     }
     return this.getMine(execId, taskId);
   },

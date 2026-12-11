@@ -13,18 +13,17 @@ import { privacyService } from '#src/services/privacy.service.js';
 import { settingsService } from '#src/services/settings.service.js';
 import { getQueue, QUEUE } from './queues.js';
 import { addDays, toIstYmd } from '#src/utils/dates.js';
-import { logger } from '#src/utils/logger.js';
 
 /** Safety net for holds whose delayed job was lost (e.g. Redis flush). */
 async function sweepHolds() {
   for (const o of await orderModel.expiredUnpaid())
     await orderService
       .expireHold(o.id)
-      .catch((err) => logger.error({ err }, 'expire order failed'));
+      .catch(() => {});
   for (const b of await artistBookingModel.expiredUnpaid())
     await artistBookingService
       .expireHold(b.id)
-      .catch((err) => logger.error({ err }, 'expire booking failed'));
+      .catch(() => {});
 }
 
 /** Schedule return pickups for rentals ending within 24h; close purchase return windows. */
@@ -51,8 +50,8 @@ async function opsTick() {
         data: { orderNumber: order.orderNumber, date: toIstYmd(items[0].rentEnd) },
         channels: ['SMS', 'IN_APP'],
       });
-    } catch (err) {
-      logger.error({ err, orderId }, 'return scheduling failed');
+    } catch {
+      // best effort
     }
   }
 
@@ -65,8 +64,8 @@ async function opsTick() {
         await syncOrderStatus(tx, item.orderId);
       });
       released.push(item.id);
-    } catch (err) {
-      logger.error({ err, itemId: item.id }, 'completing purchase failed');
+    } catch {
+      // best effort
     }
   }
   if (released.length)
@@ -82,9 +81,8 @@ async function maintenance() {
     where: { status: 'HELD', heldUntil: { lt: addDays(new Date(), -1) } },
     data: { status: 'RELEASED' },
   });
-  const uploads = await uploadService.purgeExpired();
-  const deletions = await privacyService.processDueDeletions();
-  logger.info({ uploads, deletions }, 'maintenance done');
+  await uploadService.purgeExpired();
+  await privacyService.processDueDeletions();
 }
 
 export async function processSchedulerJob(job) {

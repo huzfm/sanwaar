@@ -45,7 +45,6 @@ services:
       DATABASE_URL: postgresql://sanwaar:sanwaar@postgres:5432/sanwaar
       REDIS_URL: redis://redis:6379/0
       NODE_ENV: production
-      LOG_LEVEL: info
       RUN_WORKERS: 'false'
     ports: ['127.0.0.1:4000:4000']
     depends_on:

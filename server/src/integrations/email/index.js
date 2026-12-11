@@ -1,6 +1,5 @@
 import nodemailer from 'nodemailer';
 import { env } from '#src/config/env.js';
-import { logger } from '#src/utils/logger.js';
 
 /**
  * Transactional email provider.
@@ -21,6 +20,6 @@ export const email =
     : {
         async send({ subject, text }) {
           // Development only: print so verification/reset links can be followed locally.
-          logger.warn(`[dev email] ${subject}\n${text}`);
+          console.error(`[dev email] ${subject}\n${text}`);
         },
       };

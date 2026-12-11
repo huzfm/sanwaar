@@ -11,7 +11,8 @@ import { PrismaClient } from '@prisma/client';
  *
  * Creates the super admin, one staff user per role, Srinagar and Jammu with pincodes,
  * categories, two approved vendors with approved products (rent, buy and both), inventory,
- * placeholder product images (generated locally) and one makeup artist with services and hours.
+ * product photos from prisma/seed-images (generated placeholders when a photo is missing) and
+ * one makeup artist with services and hours.
  *
  * Passwords come from SEED_PASSWORD (default below, dev only). Staff must change it on first
  * login, and senior staff must enrol TOTP, exactly as in production.
@@ -25,6 +26,7 @@ if (process.env.NODE_ENV === 'production' && !process.env.SEED_PASSWORD) {
   process.exit(1);
 }
 const PASSWORD = process.env.SEED_PASSWORD || 'Sanwaar@Dev2026!';
+const SEED_IMAGES_DIR = path.join(import.meta.dirname, 'seed-images');
 const STORAGE_DIR = path.resolve(process.env.LOCAL_STORAGE_DIR || './storage');
 const API_URL = process.env.API_PUBLIC_URL || 'http://localhost:4000';
 const ARGON = { algorithm: 2, memoryCost: 19456, timeCost: 2, parallelism: 1 }; // same as src/utils/password.js
@@ -155,6 +157,43 @@ const VENDORS = [
         sizes: ['Free'],
         palette: ['#0E9F6E', '#C99A2E'],
       },
+      {
+        slug: 'crimson-kashmiri-bridal-lehenga',
+        title: 'Crimson Kashmiri bridal lehenga',
+        category: 'lehenga',
+        description:
+          'Crimson silk lehenga with dense zari and sequin work, a scalloped net dupatta and a padded blouse. Made for the nikah and the baraat.',
+        occasions: ['Wedding', 'Nikah'],
+        color: 'Red',
+        fabric: 'Silk',
+        work: 'Zari',
+        gender: 'WOMEN',
+        condition: 'LIKE_NEW',
+        mode: 'BOTH',
+        sale: 1_10_000,
+        rent: 18_000,
+        deposit: 25_000,
+        sizes: ['S', 'M', 'L'],
+        palette: ['#9B1B30', '#C99A2E'],
+      },
+      {
+        slug: 'silver-zari-red-bridal-lehenga',
+        title: 'Silver zari red bridal lehenga',
+        category: 'lehenga',
+        description:
+          'Deep red bridal lehenga worked in silver zari and kundan, paired with a sheer embroidered veil. Comes with can-can and latkans.',
+        occasions: ['Wedding', 'Reception'],
+        color: 'Red',
+        fabric: 'Velvet',
+        work: 'Zari',
+        gender: 'WOMEN',
+        condition: 'LIKE_NEW',
+        mode: 'RENT',
+        rent: 16_500,
+        deposit: 22_000,
+        sizes: ['S', 'M'],
+        palette: ['#8A1C2B', '#D9D9D9'],
+      },
     ],
   },
   {
@@ -218,6 +257,44 @@ const VENDORS = [
         sizes: ['S', 'M'],
         palette: ['#F9A826', '#D6246E'],
       },
+      {
+        slug: 'navy-embroidered-sherwani',
+        title: 'Navy embroidered sherwani',
+        category: 'sherwani',
+        description:
+          'Midnight navy sherwani with tonal resham embroidery and a mandarin collar, worn with ivory churidar. Sharp for the reception.',
+        occasions: ['Reception', 'Engagement'],
+        color: 'Blue',
+        fabric: 'Jacquard',
+        work: 'Resham',
+        gender: 'MEN',
+        condition: 'NEW',
+        mode: 'BOTH',
+        sale: 38_000,
+        rent: 6_000,
+        deposit: 9_000,
+        sizes: ['38', '40', '42', '44'],
+        palette: ['#1D2B53', '#C99A2E'],
+      },
+      {
+        slug: 'red-gold-banarasi-bridal-saree',
+        title: 'Red and gold Banarasi bridal saree',
+        category: 'saree',
+        description:
+          'Bridal red Katan silk Banarasi with a heavy gold zari pallu and border, and a stitched brocade blouse.',
+        occasions: ['Wedding'],
+        color: 'Red',
+        fabric: 'Katan silk',
+        work: 'Zari',
+        gender: 'WOMEN',
+        condition: 'NEW',
+        mode: 'BOTH',
+        sale: 54_000,
+        rent: 8_500,
+        deposit: 12_000,
+        sizes: ['Free'],
+        palette: ['#B3192B', '#C99A2E'],
+      },
     ],
   },
 ];
@@ -277,6 +354,41 @@ async function placeholderImage(seed, [a, b], label) {
   const info = await sharp(Buffer.from(svg)).webp({ quality: 82 }).toFile(out);
   return { key, url: `${API_URL}/static/${key}`, width: info.width, height: info.height };
 }
+
+/** Real photos for a seed slug from prisma/seed-images (`<slug>-0.webp`, `<slug>-1.webp`, …). */
+async function seedPhotos(slug) {
+  const photos = [];
+  for (let i = 0; ; i++) {
+    const src = path.join(SEED_IMAGES_DIR, `${slug}-${i}.webp`);
+    const buf = await fs.readFile(src).catch(() => null);
+    if (!buf) break;
+    const key = `products/seed-photo-${slug}-${i}.webp`;
+    const out = path.join(STORAGE_DIR, 'public', key);
+    await fs.mkdir(path.dirname(out), { recursive: true });
+    await fs.writeFile(out, buf);
+    const { width, height } = await sharp(buf).metadata();
+    photos.push({ key, url: `${API_URL}/static/${key}`, width, height, sortOrder: i });
+  }
+  return photos;
+}
+
+/** Product images: real seed photos when present, otherwise generated placeholders. */
+async function productImages(p) {
+  const photos = await seedPhotos(p.slug);
+  if (photos.length) return photos;
+  const images = [];
+  for (let i = 0; i < 2; i++) {
+    const palette = i === 0 ? p.palette : [...p.palette].reverse();
+    images.push({
+      ...(await placeholderImage(`${p.slug}-${i}`, palette, p.title)),
+      sortOrder: i,
+    });
+  }
+  return images;
+}
+
+const isPlaceholder = (key) =>
+  key.startsWith('products/seed-') && !key.startsWith('products/seed-photo-');
 
 async function nextSeq(name) {
   const rows = await db.$queryRaw`
@@ -379,16 +491,26 @@ async function main() {
 
     for (const p of v.products) {
       productCount++;
-      const existing = await db.product.findUnique({ where: { slug: p.slug } });
-      if (existing) continue;
-      const images = [];
-      for (let i = 0; i < 2; i++) {
-        const palette = i === 0 ? p.palette : [...p.palette].reverse();
-        images.push({
-          ...(await placeholderImage(`${p.slug}-${i}`, palette, p.title)),
-          sortOrder: i,
-        });
+      const existing = await db.product.findUnique({
+        where: { slug: p.slug },
+        include: { images: true },
+      });
+      if (existing) {
+        // Swap generated placeholders from older seeds for real photos, once they exist.
+        if (existing.images.every((img) => isPlaceholder(img.key))) {
+          const photos = await seedPhotos(p.slug);
+          if (photos.length) {
+            await db.$transaction([
+              db.productImage.deleteMany({ where: { productId: existing.id } }),
+              db.productImage.createMany({
+                data: photos.map((img) => ({ ...img, productId: existing.id })),
+              }),
+            ]);
+          }
+        }
+        continue;
       }
+      const images = await productImages(p);
       const rentable = p.mode !== 'BUY';
       const sellable = p.mode !== 'RENT';
       await db.product.create({
@@ -447,6 +569,17 @@ async function main() {
     passwordHash,
   );
   const existingArtist = await db.artist.findUnique({ where: { userId: artistUser.id } });
+  const artistPhotos = await seedPhotos('artist-noor');
+  if (
+    existingArtist &&
+    artistPhotos.length &&
+    (existingArtist.portfolio ?? []).every((img) => isPlaceholder(img.key ?? ''))
+  ) {
+    await db.artist.update({
+      where: { id: existingArtist.id },
+      data: { portfolio: artistPhotos.map(({ sortOrder: _s, ...img }) => img) },
+    });
+  }
   if (!existingArtist) {
     await db.artist.create({
       data: {
@@ -458,9 +591,9 @@ async function main() {
         cityId: cities[ARTIST.city].id,
         servicePincodes: ARTIST.servicePincodes,
         travelFeePaise: ARTIST.travelFeePaise,
-        portfolio: [
-          await placeholderImage('artist-noor', ['#0F9D9A', '#D6246E'], ARTIST.displayName),
-        ],
+        portfolio: artistPhotos.length
+          ? artistPhotos.map(({ sortOrder: _s, ...img }) => img)
+          : [await placeholderImage('artist-noor', ['#0F9D9A', '#D6246E'], ARTIST.displayName)],
         services: {
           create: ARTIST.services.map(({ price, ...s }) => ({ ...s, pricePaise: rupees(price) })),
         },

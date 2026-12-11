@@ -2,7 +2,6 @@ import { TEMPLATES } from '#src/config/notificationTemplates.js';
 import { notificationModel } from '#src/models/notification.model.js';
 import { userModel } from '#src/models/user.model.js';
 import { getQueue, QUEUE } from '#src/jobs/queues.js';
-import { logger } from '#src/utils/logger.js';
 
 /**
  * Queue-based notifications. In-app rows are written immediately; SMS/WhatsApp/email are
@@ -79,8 +78,8 @@ export const notificationService = {
         await deliver('WHATSAPP', user.phone);
       if (wanted.includes('EMAIL') && tpl.email && user.email && user.emailVerifiedAt)
         await deliver('EMAIL', user.email);
-    } catch (err) {
-      logger.error({ err, template }, 'notification failed to queue');
+    } catch {
+      // best effort
     }
   },
 

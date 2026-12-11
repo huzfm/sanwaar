@@ -1,5 +1,4 @@
 import { env } from '#src/config/env.js';
-import { logger } from '#src/utils/logger.js';
 import { createApp } from '#src/app.js';
 import { db } from '#src/models/db.js';
 import { redis } from '#src/integrations/redis.js';
@@ -16,47 +15,30 @@ async function main() {
   if (env.RUN_WORKERS) await startWorkers();
 
   const app = createApp();
-  const server = app.listen(env.PORT, env.HOST, () => {
-    logger.info(`API listening on http://${env.HOST}:${env.PORT} (${env.NODE_ENV})`);
-  });
+  const server = app.listen(env.PORT, env.HOST);
   server.keepAliveTimeout = 65_000; // longer than typical proxy idle timeouts
   server.headersTimeout = 66_000;
 
   let shuttingDown = false;
-  async function shutdown(signal) {
+  async function shutdown() {
     if (shuttingDown) return;
     shuttingDown = true;
-    logger.info({ signal }, 'shutting down');
     const force = setTimeout(() => {
-      logger.error('forced shutdown after timeout');
       process.exit(1);
     }, SHUTDOWN_TIMEOUT_MS).unref();
 
     server.close(async (err) => {
-      if (err) logger.error({ err }, 'error closing http server');
       await stopWorkers();
       await Promise.allSettled([closeQueues(), db.$disconnect(), redis.quit()]);
       clearTimeout(force);
-      logger.info('shutdown complete');
       process.exit(err ? 1 : 0);
     });
     server.closeIdleConnections();
   }
 
-  process.on('SIGTERM', () => shutdown('SIGTERM'));
-  process.on('SIGINT', () => shutdown('SIGINT'));
+  process.on('SIGTERM', () => shutdown());
+  process.on('SIGINT', () => shutdown());
 }
 
-process.on('unhandledRejection', (reason) => {
-  logger.fatal({ err: reason }, 'unhandled rejection');
-  process.exit(1);
-});
-process.on('uncaughtException', (err) => {
-  logger.fatal({ err }, 'uncaught exception');
-  process.exit(1);
-});
-
-main().catch((err) => {
-  logger.fatal({ err }, 'failed to start');
-  process.exit(1);
-});
+// Unhandled rejections/exceptions (including a failed start) crash the process via Node defaults.
+await main();

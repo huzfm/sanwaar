@@ -4,7 +4,6 @@ import { transaction } from '#src/models/db.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { applyBps, formatPaise } from '#src/utils/money.js';
 import { decryptField, encryptField } from '#src/utils/crypto.js';
-import { logger } from '#src/utils/logger.js';
 import { ledgerService } from './ledger.service.js';
 import { notificationService } from './notification.service.js';
 import { riskService } from './risk.service.js';
@@ -96,10 +95,7 @@ export const depositService = {
         const { paymentService } = await import('./payment.service.js');
         const done = await paymentService
           .refundOrderAmount(item.orderId, refund, 'Security deposit refund', actorId)
-          .catch((err) => {
-            logger.error({ err, depositId: deposit.id }, 'deposit refund failed');
-            return 0;
-          });
+          .catch(() => 0);
         if (done < refund)
           await depositModel.update(deposit.id, {
             status: 'REFUND_PENDING',

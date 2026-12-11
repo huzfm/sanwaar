@@ -1,5 +1,4 @@
 import { env } from '#src/config/env.js';
-import { logger } from '#src/utils/logger.js';
 import { maskPhone } from '#src/utils/phone.js';
 import { httpJson } from '#src/utils/http.js';
 
@@ -14,10 +13,10 @@ function consoleProvider() {
   return {
     async sendSms({ to, text }) {
       // Development only. Prints the message so OTPs can be used locally.
-      logger.warn({ to: maskPhone(to) }, `[dev sms] ${text}`);
+      console.error(`[dev sms] ${maskPhone(to)}: ${text}`);
     },
     async sendWhatsApp({ to, text }) {
-      logger.warn({ to: maskPhone(to) }, `[dev whatsapp] ${text}`);
+      console.error(`[dev whatsapp] ${maskPhone(to)}: ${text}`);
     },
   };
 }

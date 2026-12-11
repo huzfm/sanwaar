@@ -6,7 +6,6 @@ import { refreshTokenModel } from '#src/models/refreshToken.model.js';
 import { redis } from '#src/integrations/redis.js';
 import { randomToken, sha256 } from '#src/utils/crypto.js';
 import { ApiError } from '#src/utils/ApiError.js';
-import { logger } from '#src/utils/logger.js';
 
 const ISSUER = 'sanwaar-api';
 const secrets = {
@@ -174,10 +173,6 @@ export const tokenService = {
         throw new ApiError(401, 'REFRESH_RACE', 'Session refreshed elsewhere, retry');
       if (row.revokeReason === 'rotated') {
         await this.revokeFamily(row.familyId, 'reuse_detected');
-        logger.warn(
-          { userId: row.userId, familyId: row.familyId },
-          'refresh token reuse detected; family revoked',
-        );
         await onReuse?.(row);
       }
       throw ApiError.unauthenticated('Session expired');

@@ -6,7 +6,6 @@ import { uploadModel } from '#src/models/upload.model.js';
 import { storage } from '#src/integrations/storage/index.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { randomToken } from '#src/utils/crypto.js';
-import { logger } from '#src/utils/logger.js';
 
 const MAX_PIXELS = 60_000_000;
 const FOLDER = {
@@ -97,8 +96,7 @@ export const uploadService = {
         height = out.info.height;
         mimeType = 'image/webp';
         ext = 'webp';
-      } catch (err) {
-        logger.warn({ err: err.message }, 'image re-encode failed');
+      } catch {
         return reject('This image could not be processed');
       }
       if (upload.purpose === 'PRODUCT_IMAGE' && (width < 600 || height < 600))

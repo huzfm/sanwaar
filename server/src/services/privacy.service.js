@@ -1,7 +1,6 @@
 import { dataRequestModel } from '#src/models/privacy.model.js';
 import { db } from '#src/models/db.js';
 import { ApiError } from '#src/utils/ApiError.js';
-import { logger } from '#src/utils/logger.js';
 import { tokenService } from './token.service.js';
 import { settingsService } from './settings.service.js';
 import { auditService, AUDIT } from './audit.service.js';
@@ -89,8 +88,8 @@ export const privacyService = {
     for (const r of due) {
       try {
         await this.anonymise(r.userId, { actorId: null, action: 'system' });
-      } catch (err) {
-        logger.warn({ requestId: r.id, err: err.message }, 'deletion deferred');
+      } catch {
+        // best effort
       }
     }
     return due.length;

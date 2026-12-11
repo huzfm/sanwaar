@@ -8,7 +8,6 @@ import { env } from '#src/config/env.js';
  */
 export const db = new PrismaClient({
   adapter: new PrismaPg({ connectionString: env.DATABASE_URL }),
-  log: env.LOG_LEVEL === 'debug' || env.LOG_LEVEL === 'trace' ? ['warn', 'error'] : ['error'],
 });
 
 /**

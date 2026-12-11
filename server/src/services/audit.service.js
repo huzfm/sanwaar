@@ -1,5 +1,4 @@
 import { auditModel } from '#src/models/audit.model.js';
-import { logger } from '#src/utils/logger.js';
 
 /** Common audit actions (free-form strings are allowed, these keep naming consistent). */
 export const AUDIT = Object.freeze({
@@ -69,7 +68,6 @@ export const auditService = {
     } catch (err) {
       // Inside a transaction we must propagate so the business change rolls back with it.
       if (tx) throw err;
-      logger.error({ err, action: entry.action }, 'failed to write audit log');
     }
   },
   list: (args) => auditModel.list(args),

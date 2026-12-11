@@ -1,7 +1,6 @@
 import { ApiError } from '#src/utils/ApiError.js';
 import { ERROR_CODES } from '#src/config/constants.js';
 import { isProd } from '#src/config/env.js';
-import { logger } from '#src/utils/logger.js';
 import { sendError } from '#src/utils/response.js';
 import { errorTracker } from '#src/integrations/errorTracker.js';
 
@@ -25,7 +24,6 @@ function normalize(err) {
 export function errorHandler(err, req, res, _next) {
   const known = normalize(err);
   if (known) {
-    if (known.status >= 500) logger.error({ err }, known.message);
     return sendError(res, known.status, {
       code: known.code,
       message: known.message,
@@ -33,7 +31,6 @@ export function errorHandler(err, req, res, _next) {
     });
   }
 
-  logger.error({ err, method: req.method, path: req.path }, 'unhandled error');
   errorTracker.capture(err, { requestId: req.id });
   return sendError(res, 500, {
     code: ERROR_CODES.INTERNAL,

@@ -1,4 +1,3 @@
-import { logger } from '#src/utils/logger.js';
 import { db } from '#src/models/db.js';
 import { redis } from '#src/integrations/redis.js';
 import { startWorkers, stopWorkers } from '#src/jobs/index.js';
@@ -9,17 +8,13 @@ async function main() {
   await redis.ping();
   await db.$connect();
   await startWorkers();
-  const stop = async (signal) => {
-    logger.info({ signal }, 'worker shutting down');
+  const stop = async () => {
     await stopWorkers();
     await Promise.allSettled([closeQueues(), db.$disconnect(), redis.quit()]);
     process.exit(0);
   };
-  process.on('SIGTERM', () => stop('SIGTERM'));
-  process.on('SIGINT', () => stop('SIGINT'));
+  process.on('SIGTERM', () => stop());
+  process.on('SIGINT', () => stop());
 }
 
-main().catch((err) => {
-  logger.fatal({ err }, 'worker failed to start');
-  process.exit(1);
-});
+await main();

@@ -1,6 +1,5 @@
 import { Redis } from 'ioredis';
 import { env } from '#src/config/env.js';
-import { logger } from '#src/utils/logger.js';
 
 /** Shared Redis connection for rate limiting, locks and caching. */
 export const redis = new Redis(env.REDIS_URL, {
@@ -8,7 +7,7 @@ export const redis = new Redis(env.REDIS_URL, {
   connectTimeout: 5000,
 });
 
-redis.on('error', (err) => logger.error({ err }, 'redis error'));
+redis.on('error', () => {});
 
 /**
  * BullMQ needs its own connections (blocking commands, maxRetriesPerRequest = null).

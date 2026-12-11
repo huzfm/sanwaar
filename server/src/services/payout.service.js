@@ -8,7 +8,6 @@ import { db, transaction } from '#src/models/db.js';
 import { gateway } from '#src/integrations/payments/index.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { formatPaise } from '#src/utils/money.js';
-import { logger } from '#src/utils/logger.js';
 import { ledgerService } from './ledger.service.js';
 import { settingsService } from './settings.service.js';
 import { notificationService } from './notification.service.js';
@@ -247,12 +246,7 @@ export const payoutService = {
       });
       const live = group.filter((i) => !['CANCELLED', 'REFUNDED', 'QC_FAILED'].includes(i.status));
       if (!live.length || !live.every(eligibleStatus) || live.some((i) => i.payoutId)) continue;
-      try {
-        await gateway.releaseTransfer(transferId);
-      } catch (err) {
-        logger.error({ err, transferId }, 'transfer release failed');
-        throw err; // job retries
-      }
+      await gateway.releaseTransfer(transferId); // throws so the job retries
       const amount = live.reduce((s, i) => s + i.vendorPayablePaise, 0);
       await transaction(async (tx) => {
         const p = await payoutModel.create(

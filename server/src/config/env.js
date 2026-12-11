@@ -18,9 +18,6 @@ const schema = z
     NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
     PORT: z.coerce.number().int().positive().default(4000),
     HOST: z.string().default('0.0.0.0'),
-    LOG_LEVEL: z
-      .enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent'])
-      .default('info'),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     API_PUBLIC_URL: z.url().default('http://localhost:4000'),
 
@@ -166,7 +163,7 @@ function loadEnv() {
   const raw = Object.fromEntries(Object.entries(process.env).filter(([, v]) => v !== ''));
   const parsed = schema.safeParse(raw);
   if (!parsed.success) {
-    // Logger depends on env, so print directly. Never echo values, only the failing keys.
+    // Never echo values, only the failing keys.
     const issues = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);
     console.error(`Invalid environment configuration:\n${issues.join('\n')}`);
     process.exit(1);

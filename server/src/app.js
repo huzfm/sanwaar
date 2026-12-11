@@ -4,11 +4,10 @@ import cors from 'cors';
 import hpp from 'hpp';
 import compression from 'compression';
 import cookieParser from 'cookie-parser';
-import { pinoHttp } from 'pino-http';
+import morgan from 'morgan';
 
 import { env } from '#src/config/env.js';
 import { API_PREFIX } from '#src/config/constants.js';
-import { logger } from '#src/utils/logger.js';
 import { requestId } from '#src/middlewares/requestId.js';
 import { globalRateLimit } from '#src/middlewares/rateLimit.js';
 import { errorHandler, notFound } from '#src/middlewares/error.js';
@@ -30,20 +29,7 @@ export function createApp() {
   app.set('query parser', 'simple'); // no nested objects from query strings
 
   app.use(requestId);
-  app.use(
-    pinoHttp({
-      logger,
-      genReqId: (req) => req.id,
-      customLogLevel: (_req, res, err) =>
-        err || res.statusCode >= 500 ? 'error' : res.statusCode >= 400 ? 'warn' : 'info',
-      serializers: {
-        // Log path only; query strings may carry search terms but never secrets by design.
-        req: (req) => ({ id: req.id, method: req.method, url: req.url.split('?')[0] }),
-        res: (res) => ({ statusCode: res.statusCode }),
-      },
-      autoLogging: { ignore: (req) => req.url === '/health' },
-    }),
-  );
+  app.use(morgan('dev', { skip: (req) => req.url === '/health' }));
 
   // Health checks before CORS/rate limiting so orchestrators can always reach them.
   app.use(healthRoutes);

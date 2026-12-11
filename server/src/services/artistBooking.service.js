@@ -10,7 +10,6 @@ import { getQueue, QUEUE } from '#src/jobs/queues.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { applyBps, formatPaise } from '#src/utils/money.js';
 import { toIstYmd } from '#src/utils/dates.js';
-import { logger } from '#src/utils/logger.js';
 import { addressService } from './address.service.js';
 import { cityService } from './city.service.js';
 import { settingsService } from './settings.service.js';
@@ -141,7 +140,7 @@ export const artistBookingService = {
     const { paymentService } = await import('./payment.service.js');
     await paymentService
       .createForBooking(booking)
-      .catch((err) => logger.error({ err }, 'gateway order for booking failed'));
+      .catch(() => {});
     await auditService.record({
       ...ctx,
       action: 'artist_booking.created',
@@ -230,8 +229,8 @@ export const artistBookingService = {
               },
             ]);
             if (t) await artistBookingModel.update(b.id, { razorpayTransferId: t.id });
-          } catch (err) {
-            logger.error({ err, bookingId: b.id }, 'artist transfer failed; will be paid manually');
+          } catch {
+            // best effort
           }
         }
       },
@@ -317,7 +316,7 @@ export const artistBookingService = {
     if (b.razorpayTransferId)
       await gateway
         .reverseTransfer(b.razorpayTransferId)
-        .catch((err) => logger.error({ err }, 'artist transfer reversal failed'));
+        .catch(() => {});
     if (refund > 0) {
       const { paymentService } = await import('./payment.service.js');
       for (const p of await paymentModel.capturedForBooking(id))
@@ -379,8 +378,8 @@ export const artistBookingService = {
             ],
           });
         });
-      } catch (err) {
-        logger.error({ err, bookingId: id }, 'artist transfer release failed; pay manually');
+      } catch {
+        // best effort
       }
     }
     return artistBookingModel.findById(id);

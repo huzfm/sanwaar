@@ -15,7 +15,6 @@ import { getQueue, QUEUE } from '#src/jobs/queues.js';
 import { ApiError } from '#src/utils/ApiError.js';
 import { addDays, toIstYmd } from '#src/utils/dates.js';
 import { formatPaise } from '#src/utils/money.js';
-import { logger } from '#src/utils/logger.js';
 import { env } from '#src/config/env.js';
 import { addressService } from './address.service.js';
 import { cityService } from './city.service.js';
@@ -337,7 +336,7 @@ export const orderService = {
       const { paymentService } = await import('./payment.service.js');
       await paymentService
         .createForOrder(order, onlinePayable, paymentMethod === 'COD' ? 'COD_ADVANCE' : 'ORDER')
-        .catch((err) => logger.error({ err, orderId: order.id }, 'gateway order creation failed'));
+        .catch(() => {});
     } else {
       await this.confirm(order.id, 'SYSTEM');
     }
@@ -490,7 +489,7 @@ export const orderService = {
       }
     };
     const safeAfter = () =>
-      after().catch((err) => logger.error({ err, orderId }, 'post-confirm hooks failed'));
+      after().catch(() => {});
     // Inside an outer transaction the caller runs the hooks after it commits.
     if (externalTx) return safeAfter;
     await safeAfter();
