@@ -1,0 +1,14 @@
+packages:
+  - web
+  - admin
+  - server
+
+allowBuilds:
+  sharp: true
+  unrs-resolver: false
+  prisma: true
+  '@prisma/engines': true
+  argon2: true
+  esbuild: true
+  msgpackr-extract: true
+  '@scarf/scarf': false

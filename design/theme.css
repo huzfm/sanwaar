@@ -1,0 +1,179 @@
+/* Shared light palette for paper surfaces, terracotta actions and semantic states. */
+@layer base {
+  :root {
+    color-scheme: light;
+
+    /* Brand palette */
+    --brand: #903e32;
+    --brand-deep: #432c25;
+    --marigold: #e6c69a;
+    --marigold-tint: #fef0d6;
+    --gold: #ad8562;
+    --gold-ink: #79583d;
+    --emerald: #0e9f6e; /* success fills/icons */
+    --emerald-ink: #087a54; /* success text */
+    --emerald-tint: #e3f6ee;
+    --teal: #0f9d9a; /* info / in-progress fills, artist accents */
+    --teal-ink: #0a7472;
+    --teal-tint: #e0f4f3;
+    --royal: #3b4fd8; /* secondary info, admin links */
+    --royal-tint: #e8ebfc;
+    --danger: #d92d20;
+    --danger-ink: #b42318;
+    --danger-tint: #fde8e6;
+
+    /* Surfaces & text */
+    --ivory: #fcfaf6;
+    --blush: #f1e7db;
+    --surface: #ffffff; /* cards, modals */
+    --ink: #322c27;
+    --ink-muted: #685e55;
+    --line: #ded6cc;
+
+    /* shadcn semantic mapping */
+    --background: var(--ivory);
+    --foreground: var(--ink);
+    --card: var(--surface);
+    --card-foreground: var(--ink);
+    --popover: var(--surface);
+    --popover-foreground: var(--ink);
+    --primary: var(--brand);
+    --primary-foreground: #ffffff;
+    --secondary: var(--marigold);
+    --secondary-foreground: var(--ink);
+    --muted: var(--blush);
+    --muted-foreground: var(--ink-muted);
+    --accent: var(--blush);
+    --accent-foreground: var(--brand-deep);
+    --destructive: var(--danger);
+    --destructive-foreground: #ffffff;
+    --border: var(--line);
+    --input: #a99d91;
+    --ring: var(--brand);
+
+    --radius: 0.5rem;
+    --surface-shadow: 0 4px 18px -10px rgb(55 39 28 / 0.2);
+    --accent-shadow: 0 2px 8px -5px rgb(55 39 28 / 0.2);
+  }
+}
+
+@theme inline {
+  --font-sans: var(--font-dm-sans), ui-sans-serif, system-ui, sans-serif;
+  --font-serif: var(--font-playfair), ui-serif, Georgia, serif;
+
+  --color-brand: var(--brand);
+  --color-brand-deep: var(--brand-deep);
+  --color-marigold: var(--marigold);
+  --color-marigold-tint: var(--marigold-tint);
+  --color-gold: var(--gold);
+  --color-gold-ink: var(--gold-ink);
+  --color-emerald: var(--emerald);
+  --color-emerald-ink: var(--emerald-ink);
+  --color-emerald-tint: var(--emerald-tint);
+  --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-teal-tint: var(--teal-tint);
+  --color-royal: var(--royal);
+  --color-royal-tint: var(--royal-tint);
+  --color-danger: var(--danger);
+  --color-danger-ink: var(--danger-ink);
+  --color-danger-tint: var(--danger-tint);
+  --color-ivory: var(--ivory);
+  --color-blush: var(--blush);
+  --color-surface: var(--surface);
+  --color-ink: var(--ink);
+  --color-ink-muted: var(--ink-muted);
+  --color-line: var(--line);
+
+  /* Status aliases: emerald approved, marigold pending, danger rejected, teal in-progress */
+  --color-success: var(--emerald-ink);
+  --color-info: var(--teal-ink);
+  --color-warning: var(--marigold);
+  --color-warning-foreground: var(--ink);
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 2px);
+  --radius-2xl: calc(var(--radius) + 6px);
+
+  --shadow-soft: var(--surface-shadow);
+  --shadow-gold: var(--accent-shadow);
+}
+
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+  h1,
+  h2,
+  h3,
+  h4 {
+    @apply font-serif text-brand-deep tracking-tight;
+  }
+  :focus-visible {
+    @apply outline-2 outline-offset-2 outline-ring;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@layer base {
+  main {
+    @apply min-w-0;
+  }
+  fieldset {
+    min-inline-size: 0;
+  }
+  :where(button, a, input, select, textarea) {
+    @apply touch-manipulation;
+  }
+  button:enabled,
+  select:enabled {
+    @apply cursor-pointer;
+  }
+  :where(h1, h2, h3, h4, dd) {
+    @apply wrap-anywhere;
+  }
+  /* break-word, not anywhere: anywhere lets table columns shrink to one character. */
+  :where(td) {
+    @apply wrap-break-word;
+  }
+}
+@media (pointer: coarse) {
+  [data-slot='input'],
+  [data-slot='select'],
+  [data-slot='button']:not([data-variant='link']) {
+    @apply min-h-11;
+  }
+}
